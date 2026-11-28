@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>看懂台股財報儀表板｜PowerBI 上市公司財務分析 台灣版 互動教材</title>
+<meta name="description" content="零基礎也能懂：這份 Power BI 儀表板怎麼把 24 家台股公司的財報，從資料源一路變成 13 頁互動報表。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f766e'/%3E%3Crect x='7' y='17' width='4' height='8' fill='%23f2c811'/%3E%3Crect x='14' y='11' width='4' height='14' fill='%23f2c811'/%3E%3Crect x='21' y='6' width='4' height='19' fill='%23f2c811'/%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#fbf3e8;--card:#fffaf3;--ink:#1f2a37;--soft:#5b6472;--line:#e3d6c3;
+  --teal:#0f766e;--teal2:#d6ece8;--gold:#b98a3e;--yel:#f2c811;--org:#e07a3f;--red:#c2410c;--blue:#3b6e9e;
+  --radius:16px;--shadow:0 6px 24px rgba(60,40,10,.08);
+  font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC","Heiti TC",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);line-height:1.65;font-size:17px}
+a{color:var(--teal)}
+code,pre{font-family:Consolas,"Cascadia Mono","Menlo",monospace}
+header.top{position:sticky;top:0;z-index:50;background:rgba(251,243,232,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top .bar{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px 20px}
+.top .brand{font-weight:800;white-space:nowrap}
+.top nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.top nav a{white-space:nowrap;text-decoration:none;color:var(--soft);padding:6px 10px;border-radius:999px;font-size:14px}
+.top nav a.on,.top nav a:hover{background:var(--teal);color:#fff}
+.progress{height:3px;background:var(--teal);width:0}
+main{max-width:1240px;margin:0 auto;padding:0 20px 80px}
+section{padding:72px 0 24px;scroll-margin-top:60px}
+.kicker{color:var(--teal);font-weight:700;letter-spacing:.08em;font-size:14px}
+h1{font-size:clamp(30px,3.6vw,52px);line-height:1.2;margin:.2em 0}
+h1 .nw{display:block;white-space:nowrap}
+@media (max-width:520px){h1 .nw{white-space:normal}}
+h2{font-size:clamp(26px,3.4vw,40px);line-height:1.25;margin:.25em 0 .4em}
+h3{font-size:20px;margin:.2em 0}
+.lead{font-size:clamp(18px,2vw,22px);color:var(--soft);max-width:760px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;background:var(--teal2);color:var(--teal);font-weight:700}
+.pill.gold{background:#f6e7c8;color:#8a6420}.pill.red{background:#fbe2d6;color:var(--red)}.pill.blue{background:#dde8f3;color:var(--blue)}
+.btn{border:0;background:var(--teal);color:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-size:15px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--teal);border:1.5px solid var(--teal)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.note{font-size:14px;color:var(--soft)}
+.analogy{border-left:5px solid var(--gold);background:#fbf0dc;padding:12px 16px;border-radius:10px;font-size:15.5px}
+.analogy b{color:#8a6420}
+.warn{border-left:5px solid var(--red);background:#fbe9e1;padding:12px 16px;border-radius:10px;font-size:15.5px}
+svg text{font-family:inherit}
+.svgwrap{width:100%;overflow-x:auto}
+.svgwrap svg{min-width:720px;width:100%;height:auto;display:block}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center;padding-top:48px}
+.stats{display:flex;gap:14px;flex-wrap:wrap;margin-top:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 18px;min-width:120px}
+.stat b{display:block;font-size:38px;line-height:1.1;color:var(--teal)}
+.stat span{font-size:14px;color:var(--soft)}
+img{height:auto}
+.hero img{width:100%;border-radius:14px;box-shadow:var(--shadow);border:1px solid var(--line)}
+
+/* pipeline */
+.node{cursor:pointer}
+.node rect{transition:stroke-width .2s}
+.node:hover rect,.node.sel rect{stroke-width:4}
+.info{min-height:170px}
+.info dl{display:grid;grid-template-columns:90px 1fr;gap:6px 12px;margin:10px 0 0}
+.info dt{font-weight:800;color:var(--teal)}
+.info dd{margin:0}
+
+/* glossary */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:5px 14px;cursor:pointer;font:inherit;font-size:14px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.search{border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;font:inherit;font-size:15px;min-width:220px;background:#fff}
+.term{display:flex;gap:14px;align-items:flex-start}
+.term .ic{flex:0 0 52px;height:52px;border-radius:12px;display:grid;place-items:center;background:var(--teal2)}
+.term h3{font-size:18px}
+.term p{margin:.25em 0 0;font-size:15px}
+.term .en{font-size:12.5px;color:var(--soft);font-weight:400}
+
+/* code stepper */
+.code{background:#1f2a37;color:#e8e2d6;border-radius:12px;padding:14px 0;font-size:14px;overflow-x:auto;margin:0}
+.code .ln{display:block;padding:1px 16px;white-space:pre;border-left:4px solid transparent;transition:background .25s}
+.code .ln.hl{background:rgba(242,200,17,.18);border-left-color:var(--yel)}
+.code .k{color:#7fd1c7}.code .s{color:#f2c811}.code .c{color:#9aa3ad}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab{border:1.5px solid var(--line);background:var(--card);padding:6px 14px;border-radius:10px;cursor:pointer;font:inherit;font-size:15px}
+.tab.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.stepdesc{font-size:16px;min-height:52px}
+
+/* pages */
+.thumbs{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}
+.thumb{flex:0 0 150px;border:2px solid transparent;border-radius:10px;background:var(--card);cursor:pointer;padding:4px;font:inherit;font-size:13px;text-align:center}
+.thumb img{width:100%;border-radius:6px;display:block}
+.thumb.on{border-color:var(--teal)}
+.pageview{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;margin-top:12px}
+.pageview img{width:100%;border-radius:12px;border:1px solid var(--line);cursor:zoom-in}
+.facts h3{margin-top:0}
+.facts ul{padding-left:20px;margin:.3em 0}
+.vt{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.lightbox{position:fixed;inset:0;background:rgba(20,20,25,.88);display:none;place-items:center;z-index:100;padding:20px}
+.lightbox.on{display:grid}
+.lightbox img{max-width:100%;max-height:92vh;border-radius:8px}
+
+/* toggles */
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.chk{display:flex;gap:10px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit;text-align:left}
+.chk[aria-pressed="true"]{border-color:var(--teal);background:#e9f5f2}
+.chk .box{flex:0 0 26px;height:26px;border-radius:7px;border:2px solid var(--teal);display:grid;place-items:center;font-weight:900;color:#fff}
+.chk[aria-pressed="true"] .box{background:var(--teal)}
+.chk small{display:block;color:var(--soft);font-size:13px}
+.score{font-size:56px;font-weight:900;color:var(--teal);line-height:1}
+.lamp{width:46px;height:46px;border-radius:50%;border:3px solid var(--ink);background:#eee;transition:background .3s,box-shadow .3s;flex:0 0 46px}
+.lamp.on{background:var(--org);box-shadow:0 0 0 8px rgba(242,200,17,.35)}
+.slider{display:grid;grid-template-columns:46px 1fr;gap:14px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--teal)}
+
+/* embed & video */
+.embed{position:relative;width:100%;aspect-ratio:16/9.9;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+video{width:100%;border-radius:14px;background:#000;display:block}
+footer{border-top:1px solid var(--line);padding:30px 20px;text-align:center;color:var(--soft);font-size:14px}
+
+@media (max-width:860px){
+  .hero,.pageview{grid-template-columns:1fr}
+  body{font-size:16px}
+  .top .brand{display:none}
+  section{padding-top:56px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <div class="brand">📊 看懂台股財報儀表板</div>
+    <nav id="nav" aria-label="章節">
+      <a href="#why">為什麼</a><a href="#pipeline">全景</a><a href="#terms">名詞</a><a href="#model">資料模型</a>
+      <a href="#dax">DAX 怎麼算</a><a href="#measures">362 個度量值</a><a href="#pages">13 頁報表</a>
+      <a href="#health">健康與警訊</a><a href="#update">自動更新</a><a href="#live">線上儀表板</a><a href="#videos">影片</a><a href="#limits">限制</a>
+    </nav>
+  </div>
+  <div class="progress" id="progress"></div>
+</header>
+
+<main>
+<!-- ================= HERO ================= -->
+<section class="hero" id="top">
+  <div>
+    <div class="kicker">零基礎互動教材 · PowerBI 上市公司財務分析 台灣版</div>
+    <h1><span class="nw">把 24 家台股公司的財報</span><span class="nw">變成 <span style="color:var(--teal)">13 頁</span>會動的圖表</span></h1>
+    <p class="lead">一份財報有三張表、上百個科目。這份 Power BI 儀表板把資料自動抓下來、驗證、整理，讓你點一下公司，就看到它賺多少、現金夠不夠、有沒有警訊。</p>
+    <div class="stats">
+      <div class="stat"><b>24</b><span>家台股公司</span></div>
+      <div class="stat"><b>13</b><span>頁分析報表</span></div>
+      <div class="stat"><b>362</b><span>個 DAX 度量值</span></div>
+      <div class="stat"><b>16</b><span>張資料表</span></div>
+    </div>
+    <p class="note" style="margin-top:14px">本頁所有數字取自專案檔案（2026-11-29）：語意模型 TMDL、報表 PBIR、<code>data_local/*.csv</code> 與 <code>scripts/</code>。</p>
+  </div>
+  <img src="img/p01.jpg" alt="儀表板首頁截圖：左側是標題，右側可選公司並顯示營業收入、母公司淨利、營業現金流與資產負債率四張卡片" width="1580" height="888">
+</section>
+
+<!-- ================= WHY ================= -->
+<section id="why">
+  <div class="kicker">第 1 站</div>
+  <h2>它要解決什麼問題？</h2>
+  <div class="svgwrap card">
+  <svg viewBox="0 0 1100 340" role="img" aria-labelledby="whyT">
+    <title id="whyT">左邊是三疊厚厚的財報，經過儀表板之後，右邊變成幾張清楚的圖表卡片</title>
+    <g transform="translate(40,40)">
+      <g fill="#fff" stroke="#1f2a37" stroke-width="2.5">
+        <rect x="0" y="60" width="120" height="200" rx="6"/><rect x="140" y="20" width="120" height="240" rx="6"/><rect x="280" y="80" width="120" height="180" rx="6"/>
+      </g>
+      <g stroke="#c9bba5" stroke-width="2">
+        <path d="M15 90h90M15 110h90M15 130h90M15 150h90M15 170h90M15 190h90M15 210h90M15 230h90"/>
+        <path d="M155 50h90M155 70h90M155 90h90M155 110h90M155 130h90M155 150h90M155 170h90M155 190h90M155 210h90M155 230h90"/>
+        <path d="M295 110h90M295 130h90M295 150h90M295 170h90M295 190h90M295 210h90M295 230h90"/>
+      </g>
+      <g font-size="17" font-weight="700" text-anchor="middle"><text x="60" y="290">資產負債表</text><text x="200" y="290">損益表</text><text x="340" y="290">現金流量表</text></g>
+      <text x="200" y="0" text-anchor="middle" font-size="18" fill="#c2410c" font-weight="800">× 24 家 × 每一季 × 上百個科目</text>
+    </g>
+    <g transform="translate(480,150)">
+      <path d="M0 20h120" stroke="#0f766e" stroke-width="8" stroke-linecap="round"/><path d="M110 0l30 20-30 20z" fill="#0f766e"/>
+      <text x="70" y="-14" text-anchor="middle" font-size="17" font-weight="800" fill="#0f766e">Power BI</text>
+      <text x="70" y="70" text-anchor="middle" font-size="14" fill="#5b6472">整理・計算・畫圖</text>
+    </g>
+    <g transform="translate(660,40)">
+      <rect x="0" y="0" width="400" height="260" rx="14" fill="#fffaf3" stroke="#1f2a37" stroke-width="2.5"/>
+      <g fill="#0f766e"><rect x="30" y="170" width="34" height="60"/><rect x="74" y="140" width="34" height="90"/><rect x="118" y="120" width="34" height="110"/><rect x="162" y="90" width="34" height="140" fill="#f2c811"/></g>
+      <text x="30" y="40" font-size="18" font-weight="800">一眼看懂</text>
+      <g font-size="15"><text x="230" y="100">✓ 賺多少錢</text><text x="230" y="135">✓ 現金夠不夠</text><text x="230" y="170">✓ 跟同業比</text><text x="230" y="205">⚠ 有沒有警訊</text></g>
+    </g>
+  </svg>
+  </div>
+  <div class="analogy" style="margin-top:16px"><b>類比：</b>財報像一本很厚的帳本；儀表板像一位幫你先讀完帳本、做好摘要圖表的秘書。<b>類比不成立的地方：</b>秘書會用自己的判斷，儀表板只會依照寫死的公式計算，公式沒算到的事它不會告訴你。</div>
+</section>
+
+<!-- ================= PIPELINE ================= -->
+<section id="pipeline">
+  <div class="kicker">第 2 站</div>
+  <h2>全景：資料從哪裡來、怎麼變成報表</h2>
+  <p class="lead">點任何一個方塊，看它<b>是什麼、何時用、在哪裡、產出什麼</b>。</p>
+  <div class="svgwrap card">
+  <svg id="pipeSvg" viewBox="0 0 1180 400" role="img" aria-labelledby="pipeT">
+    <title id="pipeT">資料流程：三個資料源經 Python 腳本抓取、驗證後存成 CSV，Power Query 讀入語意模型，DAX 度量值計算，最後呈現在 13 頁報表並發佈到網路</title>
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0f766e"/></marker></defs>
+    <g id="pipePaths" fill="none" stroke="#0f766e" stroke-width="3" marker-end="url(#arr)">
+      <path id="pp0" d="M150 70 C200 70 200 200 250 200"/>
+      <path id="pp1" d="M150 200 L250 200"/>
+      <path id="pp2" d="M150 330 C200 330 200 200 250 200"/>
+      <path id="pp3" d="M400 200 L450 200"/>
+      <path id="pp4" d="M590 200 L630 200"/>
+      <path id="pp5" d="M770 200 L800 200"/>
+      <path id="pp6" d="M940 200 L970 200"/>
+      <path id="pp7" d="M1040 245 L1040 290"/>
+    </g>
+    <g id="pipeDots"></g>
+  </svg>
+  </div>
+  <div class="controls"><button class="btn" id="pipePlay">▶ 播放資料流</button><button class="btn ghost" id="pipePause">⏸ 暫停</button></div>
+  <div class="card info" id="pipeInfo" aria-live="polite" style="margin-top:14px"></div>
+</section>
+
+<!-- ================= TERMS ================= -->
+<section id="terms">
+  <div class="kicker">第 3 站</div>
+  <h2>名詞解釋：先認識這些字</h2>
+  <div class="chips" id="termChips" role="group" aria-label="名詞分類"></div>
+  <input class="search" id="termSearch" type="search" placeholder="搜尋名詞，例如 DAX" aria-label="搜尋名詞">
+  <div class="grid g3" id="termGrid" style="margin-top:14px"></div>
+</section>
+
+<!-- ================= MODEL ================= -->
+<section id="model">
+  <div class="kicker">第 4 站</div>
+  <h2>資料模型：一顆「星」</h2>
+  <p class="lead">中間是<b>維度表</b>（誰、何時、哪個科目），外圈是<b>事實表</b>（真正的數字）。點外圈的表，看它接到哪幾張維度表。</p>
+  <div class="svgwrap card"><svg id="starSvg" viewBox="0 0 1100 560" role="img" aria-labelledby="starT"><title id="starT">星狀結構：3 張維度表在中間，9 張事實表圍繞並以多對一關聯連到維度表</title></svg></div>
+  <div class="card" id="starInfo" aria-live="polite" style="margin-top:14px"></div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="analogy"><b>類比：</b>維度表像「通訊錄」（每家公司只有一列），事實表像「交易明細」（同一家公司有很多列）。用公司鍵把兩者接起來，所以叫<b>多對一</b>（Many → One）。</div>
+    <div class="card note">另有 4 張輔助表：<code>度量值</code>（只放 362 個公式）、<code>展示_分析專案</code>、<code>展示_歷史期間</code>（給切片器用）、2 張隱藏的<code>配置_</code>表（公司名單、124 個科目對映）。所有關聯都是<b>單向篩選</b>：從維度流向事實。</div>
+  </div>
+</section>
+
+<!-- ================= DAX ================= -->
+<section id="dax">
+  <div class="kicker">第 5 站</div>
+  <h2>DAX 怎麼算：一步一步看</h2>
+  <h3 style="margin-top:10px">先懂一件事：「篩選內容」</h3>
+  <p class="note">選一家公司，看同一條公式如何只拿到那家公司的資料列。數字是 <code>事實_月營收.csv</code> 的真實值（億元）。</p>
+  <div class="card">
+    <div class="tabs" id="ctxTabs" role="tablist" aria-label="選擇公司"></div>
+    <div class="svgwrap"><svg id="ctxSvg" viewBox="0 0 1100 300" role="img" aria-label="篩選內容示意：切片器選了公司，關聯把篩選傳到事實表，只留下該公司的列，度量值再計算年增率"></svg></div>
+  </div>
+  <h3 style="margin-top:30px">再看真實公式（取自語意模型）</h3>
+  <div class="tabs" id="daxTabs" role="tablist" aria-label="選擇公式"></div>
+  <div class="grid g2">
+    <div><pre class="code" id="daxCode"></pre></div>
+    <div class="card">
+      <div class="stepdesc" id="daxDesc" aria-live="polite"></div>
+      <div class="svgwrap"><svg id="daxViz" viewBox="0 0 520 240" style="min-width:0" role="img" aria-label="這一步的示意圖"></svg></div>
+      <div class="controls"><button class="btn ghost" id="daxPrev">← 上一步</button><button class="btn" id="daxNext">下一步 →</button><span class="note" id="daxStep"></span></div>
+    </div>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><span class="pill">VAR / RETURN</span><p>先把中間結果取名字存起來，最後一次回傳。好讀、也避免重算。</p></div>
+    <div class="card"><span class="pill">CALCULATE</span><p>DAX 最核心的函數：<b>改掉篩選條件再算</b>。例如「把月份換成去年同月再加總」。</p></div>
+    <div class="card"><span class="pill">DIVIDE</span><p>安全的除法：分母是 0 或空白時回傳空白，不會跳錯誤。</p></div>
+  </div>
+</section>
+
+<!-- ================= MEASURES ================= -->
+<section id="measures">
+  <div class="kicker">第 6 站</div>
+  <h2>362 個度量值放在哪？</h2>
+  <p class="lead">度量值都放在 <code>度量值</code> 這張表，依「顯示資料夾」分類。點長條看裡面有什麼。</p>
+  <div class="grid g2">
+    <div class="card"><div class="svgwrap"><svg id="mBars" viewBox="0 0 560 470" style="min-width:0" role="img" aria-label="各資料夾度量值數量長條圖"></svg></div></div>
+    <div class="card" id="mInfo" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ================= PAGES ================= -->
+<section id="pages">
+  <div class="kicker">第 7 站</div>
+  <h2>13 頁報表，一頁回答一個問題</h2>
+  <p class="note">截圖來自線上發佈版（預設選台達電）。點縮圖切換，點大圖放大。</p>
+  <div class="thumbs" id="thumbs" role="tablist" aria-label="報表頁"></div>
+  <div class="pageview">
+    <img id="pageImg" src="img/p01.jpg" alt="" width="1580" height="888">
+    <div class="card facts" id="pageFacts" aria-live="polite"></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>每頁都重複的版面骨架</h3>
+    <div class="svgwrap"><svg viewBox="0 0 1100 230" role="img" aria-label="版面骨架：上方標題與切片器，左側頁面導覽，中間是 HTML KPI 卡片列、圖表區，底部是自動產生的文字洞察">
+      <rect x="10" y="10" width="1080" height="210" rx="12" fill="#fffaf3" stroke="#1f2a37" stroke-width="2"/>
+      <rect x="10" y="10" width="1080" height="40" rx="12" fill="#e9f5f2"/><text x="30" y="37" font-size="16" font-weight="800">① 標題 ＋ 切片器（公司・報告期）</text>
+      <rect x="20" y="60" width="120" height="150" rx="8" fill="#f6e7c8"/><text x="80" y="140" font-size="15" text-anchor="middle" font-weight="700">② 頁面導覽</text>
+      <rect x="155" y="60" width="925" height="40" rx="8" fill="#d6ece8"/><text x="170" y="86" font-size="15" font-weight="700">③ KPI 卡片列（HTML Content 視覺＋DAX 產生的 HTML 字串）</text>
+      <rect x="155" y="110" width="300" height="60" rx="8" fill="#fff" stroke="#c9bba5"/><rect x="465" y="110" width="300" height="60" rx="8" fill="#fff" stroke="#c9bba5"/><rect x="775" y="110" width="305" height="60" rx="8" fill="#fff" stroke="#c9bba5"/>
+      <text x="617" y="146" font-size="15" text-anchor="middle" font-weight="700">④ 圖表區（長條、瀑布、散佈、矩陣…）</text>
+      <rect x="155" y="178" width="925" height="32" rx="8" fill="#f2ede4"/><text x="170" y="200" font-size="15" font-weight="700">⑤ 經營洞察：DAX 依數字自動組出的一段文字</text>
+    </svg></div>
+  </div>
+</section>
+
+<!-- ================= HEALTH & ANOMALY ================= -->
+<section id="health">
+  <div class="kicker">第 8 站</div>
+  <h2>健康評分與財報警訊：自己玩玩看</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>財務健康評分（Piotroski F-Score 近四季版）</h3>
+      <p class="note">每項比較「這一季」和「去年同一季」，符合就得 1 分。點選切換，看分數怎麼變。</p>
+      <div class="checks" id="fChecks"></div>
+      <div style="display:flex;gap:18px;align-items:center;margin-top:14px"><div class="score" id="fScore">0/9</div><div id="fLabel" class="note"></div></div>
+      <p class="note">實際規則：9 項中至少要有 7 項算得出來才給分（<code>scripts/health_score.py</code>）。2026-09-30 南電 9/9。</p>
+    </div>
+    <div class="card">
+      <h3>財報異常旗標：拉拉看門檻</h3>
+      <p class="note">拖動滑桿，數值超過門檻燈就亮（<code>scripts/anomaly_flags.py</code>）。</p>
+      <div id="aSliders" class="grid" style="gap:16px"></div>
+      <div class="warn" style="margin-top:14px">燈亮 ≠ 公司出事。它只代表「這個數字和自己去年比，變化大到值得多看一眼」。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= UPDATE ================= -->
+<section id="update">
+  <div class="kicker">第 9 站</div>
+  <h2>自動更新：先暫存、再驗證、通過才寫入</h2>
+  <p class="lead">Windows 工作排程器每月 11、16 日執行 <code>scripts/update_tw_data.ps1</code>。按下按鈕，模擬兩種結果。</p>
+  <div class="svgwrap card"><svg id="updSvg" viewBox="0 0 1120 330" role="img" aria-labelledby="updT"><title id="updT">更新流程：排程觸發、清空暫存、抓取資料、驗證；通過就複製到 data_local，失敗則寫日誌且 data_local 不動</title></svg></div>
+  <div class="controls"><button class="btn" id="updOk">模擬：驗證通過</button><button class="btn ghost" id="updFail">模擬：驗證失敗</button></div>
+  <div class="card" id="updInfo" aria-live="polite" style="margin-top:14px"></div>
+</section>
+
+<!-- ================= LIVE ================= -->
+<section id="live">
+  <div class="kicker">第 10 站</div>
+  <h2>線上儀表板：直接在這裡操作</h2>
+  <p class="note">下方是 Power BI「發佈到網路」的公開版本，需要連網才能顯示。<a href="https://app.powerbi.com/view?r=eyJrIjoiMmFhY2Y3ZDUtZDc1My00MjUzLWFmOTAtODY4ZjE1YjExN2JlIiwidCI6IjE2ZGVlZGU4LTc5ZTktNGUzMy05OWU2LTlkOGQzOTQyZDc5NiIsImMiOjEwfQ%3D%3D" target="_blank" rel="noopener">在新分頁開啟線上儀表板 ↗</a></p>
+  <div class="embed">
+    <iframe title="PowerBI上市公司財務分析_台灣版" loading="lazy" src="https://app.powerbi.com/view?r=eyJrIjoiMmFhY2Y3ZDUtZDc1My00MjUzLWFmOTAtODY4ZjE1YjExN2JlIiwidCI6IjE2ZGVlZGU4LTc5ZTktNGUzMy05OWU2LTlkOGQzOTQyZDc5NiIsImMiOjEwfQ%3D%3D" allowfullscreen></iframe>
+  </div>
+  <p class="note">離線時看不到上面的畫面，可以改看第 7 站的 13 張截圖。</p>
+</section>
+
+<!-- ================= VIDEOS ================= -->
+<section id="videos">
+  <div class="kicker">第 11 站</div>
+  <h2>兩部介紹影片</h2>
+  <div class="grid g2">
+    <div class="card"><h3>① 產品介紹片（72 秒）</h3><video controls preload="none" poster="video/intro_poster.jpg"><source src="video/intro.mp4" type="video/mp4">你的瀏覽器不支援影片播放。</video><p class="note">商業動態片：資料管線、規模、月營收、健康評分、異常偵測、自動更新。旁白 Gemini 3.8 TTS（Kore）＋ Mixkit「Relax Beat」配樂。</p></div>
+    <div class="card"><h3>② 故事動畫《阿哲與他的財報》（138 秒）</h3><video controls preload="none" poster="video/story_poster.jpg"><source src="video/story.mp4" type="video/mp4">你的瀏覽器不支援影片播放。</video><p class="note">手繪墨線風格：上班族阿哲和貓「股息」用這份報表看懂公司。旁白 Gemini 3.8 TTS（Kore）＋ Mixkit「Chillax」配樂。</p></div>
+  </div>
+</section>
+
+<!-- ================= LIMITS ================= -->
+<section id="limits">
+  <div class="kicker">第 12 站</div>
+  <h2>限制與常見誤解</h2>
+  <div class="grid g3">
+    <div class="card"><span class="pill red">誤解</span><h3>分數高＝股價會漲</h3><p>F 分數只看財報體質是否比去年同季改善，跟股價沒有直接關係。本報表僅供分析展示，非投資建議。</p></div>
+    <div class="card"><span class="pill red">誤解</span><h3>警訊燈亮＝公司作假</h3><p>門檻是統計經驗值（例如 1.465 倍來自 Beneish 研究的樣本平均），景氣變化、季節性也會觸發。</p></div>
+    <div class="card"><span class="pill gold">範圍</span><h3>證交所只核對關鍵總數</h3><p>驗證腳本用 TWSE OpenAPI 比對最新一季的幾個關鍵數字，而且只涵蓋上市公司；上櫃公司（例如 6488）不在範圍內。</p></div>
+    <div class="card"><span class="pill gold">口徑</span><h3>ROE 是首尾平均</h3><p><code>滾動四季度ROE</code> ＝近四季歸母淨利 ÷（期初＋期末）歸母權益平均，不是公司公告的加權平均 ROE。</p></div>
+    <div class="card"><span class="pill gold">資料缺口</span><h3>8 個科目沒有資料</h3><p>在建工程（台灣併在不動產、廠房及設備）與 7 個直接法現金流科目（台灣企業多用間接法）。</p></div>
+    <div class="card"><span class="pill blue">更新</span><h3>線上版要手動重新發佈</h3><p>排程只更新本機的 <code>data_local</code>；之後要在 Power BI Desktop「全部重新整理」並重新發佈，線上版才會變。<span class="note">（由腳本完成訊息推論）</span></p></div>
+    <div class="card"><span class="pill blue">公開</span><h3>發佈到網路＝任何人都看得到</h3><p>「Publish to web」連結不需登入，拿到網址的人都能看；不適合放機密資料。</p></div>
+    <div class="card"><span class="pill blue">發現</span><h3>線上首頁的資料來源字樣</h3><p>線上版首頁右下角寫「公開資訊觀測站 xbrl 財報」，但目前主要資料源是 FinMind，費用明細才由公開資訊觀測站補上。建議下次發佈前更新這行字。</p></div>
+  </div>
+</section>
+
+<section id="summary">
+  <div class="kicker">總結</div>
+  <h2>記住這一條線</h2>
+  <div class="svgwrap card"><svg viewBox="0 0 1100 150" role="img" aria-label="總結：資料源、驗證、CSV、星狀模型、DAX、13 頁報表、看懂公司">
+    <g font-size="17" font-weight="800" text-anchor="middle">
+      <g id="sumChain"></g>
+    </g>
+  </svg></div>
+  <p class="lead" style="margin-top:14px">財報不會變少，但看懂它，可以變快。</p>
+</section>
+</main>
+
+<footer>資料來源 FinMind・公開資訊觀測站・證交所 OpenAPI｜僅供分析展示，非投資建議｜教材內容整理自專案檔案（2026-11-29）</footer>
+<div class="lightbox" id="lightbox" role="dialog" aria-label="放大的報表截圖"><img id="lbImg" alt=""></div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const el = (tag, attrs = {}, parent, text) => {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- 導覽列進度與目前章節 ---------- */
+const links = [...document.querySelectorAll('#nav a')];
+addEventListener('scroll', () => {
+  const h = document.documentElement;
+  $('#progress').style.width = (h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight) * 100) + '%';
+  let cur = null;
+  for (const a of links) { const s = $(a.getAttribute('href')); if (s && s.getBoundingClientRect().top < 120) cur = a; }
+  links.forEach(a => a.classList.toggle('on', a === cur));
+}, { passive: true });
+
+/* ---------- 全景流程 ---------- */
+const NODES = [
+  { id: 'src1', x: 20, y: 40, w: 130, h: 60, t: 'FinMind', s: '三大報表・月營收・估值・股利', c: '#dde8f3',
+    what: '台灣股市開放資料 API，本專案的主要資料源。', when: '每次更新時由 fetch_tw_financials.py 呼叫。', where: '網路 API（可選用 FINMIND_TOKEN 提高速率上限）。', out: '損益表（單季）、現金流量表（年初累計）、資產負債表（期末）、月營收等原始數字，單位：元。' },
+  { id: 'src2', x: 20, y: 170, w: 130, h: 60, t: '公開資訊觀測站', s: 'MOPS 費用明細', c: '#dde8f3',
+    what: 'FinMind 只有「營業費用」合計，推銷、管理、研發費用與財務成本改從 MOPS 補。', when: 'mops_expenses.py 在抓取時補缺漏季別，結果快取在 scripts/mops_cache/。', where: 'MOPS ajax_t164sb04（POST，單位仟元，約 1 秒／季）。', out: '各季費用明細，對到 SALE_EXPENSE 等標準科目代碼。' },
+  { id: 'src3', x: 20, y: 300, w: 130, h: 60, t: '證交所 OpenAPI', s: '核對用', c: '#dde8f3',
+    what: '用來「對答案」的第二來源。', when: '驗證階段（verify_tw_financials.py）。', where: 'TWSE OpenAPI，只涵蓋上市公司，單位千元（比對時 ×1000）。', out: '最新一季關鍵總數是否一致；另做資產負債勾稽、現金流勾稽、科目對映覆蓋檢查。' },
+  { id: 'py', x: 250, y: 150, w: 150, h: 100, t: 'Python 腳本', s: '抓取・轉換・預算分數', c: '#f6e7c8',
+    what: 'fetch_tw_financials.py（抓取＋轉成專案 CSV 結構）、health_score.py、anomaly_flags.py。只用標準函式庫。', when: '排程或手動執行 update_tw_data.ps1 時。', where: 'scripts/ 資料夾。', out: '健康評分與異常旗標在這裡就先算好——因為用 DAX 即時算 24 家 × 10 欄要數十秒。' },
+  { id: 'stage', x: 450, y: 150, w: 140, h: 100, t: '暫存＋驗證', s: '_staging → verify', c: '#fbe2d6',
+    what: '新資料先寫進 scripts/_staging，驗證全部通過才複製出去。', when: '每次更新。', where: 'update_tw_data.ps1 控制流程，失敗原因寫進 scripts/logs/。', out: '通過：10 個 CSV 覆蓋 data_local；失敗：data_local 一個字都不改。' },
+  { id: 'csv', x: 630, y: 150, w: 140, h: 100, t: 'data_local', s: '16 個 CSV', c: '#e9f5f2',
+    what: '模型唯一的資料來源：事實表、維度表、配置表都是 UTF-8 CSV。', when: 'Power BI 重新整理時被讀取。', where: '專案的 data_local/ 資料夾。最大的是資產負債表約 2.5 萬列。', out: '乾淨、欄位固定的表格。' },
+  { id: 'pq', x: 800, y: 150, w: 140, h: 100, t: 'Power Query', s: 'M 語言讀檔', c: '#e9f5f2',
+    what: 'Power BI 內建的資料整理工具，用 M 語言寫步驟：Csv.Document → PromoteHeaders → TransformColumnTypes。', when: '按「重新整理」時依序執行。', where: '每張表的 partition（TMDL 檔的 source = let … in …）。', out: '型別正確的表格，載入語意模型（Import 模式）。' },
+  { id: 'model', x: 970, y: 150, w: 140, h: 100, t: '語意模型', s: '16 表・16 關聯・362 度量值', c: '#d6ece8',
+    what: '資料表＋關聯＋DAX 度量值的組合，存成 TMDL 文字檔。', when: '報表上任何視覺物件需要數字時，就向它查詢。', where: 'PowerBI上市公司財務分析.SemanticModel/definition/。', out: '依篩選內容即時算出的數字。' },
+  { id: 'rep', x: 970, y: 290, w: 140, h: 90, t: '13 頁報表', s: 'PBIR → 發佈到網路', c: '#f6e7c8',
+    what: '視覺物件的排版與設定，存成 PBIR（JSON）。PBIP 專案把模型與報表都變成文字檔，方便版本控管。', when: '使用者打開 .pbip，或瀏覽線上公開版。', where: 'PowerBI上市公司財務分析.Report/definition/pages/。', out: '切片器、KPI 卡片、圖表、自動文字洞察。' },
+];
+const pipeSvg = $('#pipeSvg');
+const nodeG = el('g', {}, pipeSvg);
+function showNode(n) {
+  nodeG.querySelectorAll('.node').forEach(g => g.classList.toggle('sel', g.dataset.id === n.id));
+  $('#pipeInfo').innerHTML = `<h3>${esc(n.t)} <span class="note">${esc(n.s)}</span></h3><dl><dt>是什麼</dt><dd>${esc(n.what)}</dd><dt>何時用</dt><dd>${esc(n.when)}</dd><dt>在哪裡</dt><dd>${esc(n.where)}</dd><dt>產出</dt><dd>${esc(n.out)}</dd></dl>`;
+}
+for (const n of NODES) {
+  const g = el('g', { class: 'node', tabindex: 0, role: 'button', 'aria-label': n.t, 'data-id': n.id }, nodeG);
+  el('rect', { x: n.x, y: n.y, width: n.w, height: n.h, rx: 12, fill: n.c, stroke: '#1f2a37', 'stroke-width': 2 }, g);
+  el('text', { x: n.x + n.w / 2, y: n.y + n.h / 2 - 4, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800 }, g, n.t);
+  el('text', { x: n.x + n.w / 2, y: n.y + n.h / 2 + 18, 'text-anchor': 'middle', 'font-size': 12, fill: '#5b6472' }, g, n.s);
+  g.addEventListener('click', () => showNode(n));
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showNode(n); } });
+}
+showNode(NODES[0]);
+// 資料點沿路徑流動：每個點的位置只由經過時間決定
+const paths = [...pipeSvg.querySelectorAll('#pipePaths path')];
+const dotsG = $('#pipeDots'), dots = [];
+paths.forEach((p, i) => { for (let k = 0; k < 2; k++) dots.push({ p, len: p.getTotalLength(), off: k / 2 + i * 0.07, e: el('circle', { r: 6, fill: i < 3 ? '#3b6e9e' : '#f2c811', stroke: '#1f2a37', 'stroke-width': 1.5 }, dotsG) }); });
+let playing = false, t0 = 0, acc = 0, raf = 0;
+function drawDots(sec) { for (const d of dots) { const u = ((sec * 0.35 + d.off) % 1), pt = d.p.getPointAtLength(u * d.len); d.e.setAttribute('cx', pt.x); d.e.setAttribute('cy', pt.y); } }
+function loop(now) { if (!playing) return; drawDots(acc + (now - t0) / 1000); raf = requestAnimationFrame(loop); }
+function play() { if (reduce || playing) return; playing = true; t0 = performance.now(); raf = requestAnimationFrame(loop); }
+function pause() { if (!playing) return; acc += (performance.now() - t0) / 1000; playing = false; cancelAnimationFrame(raf); }
+drawDots(0.6);
+$('#pipePlay').onclick = () => { if (reduce) { drawDots(acc += 0.4); return; } play(); };
+$('#pipePause').onclick = pause;
+new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { play(); ob.disconnect(); } }, { threshold: 0.4 }).observe(pipeSvg);
+
+/* ---------- 名詞 ---------- */
+const TERMS = [
+  ['報表', 'PBIP', 'Power BI Project', '把 Power BI 檔案拆成文字檔資料夾的專案格式，能用 Git 追蹤每一次修改。本專案入口：PowerBI上市公司財務分析_台灣版.pbip。', '📁'],
+  ['模型', 'TMDL', 'Tabular Model Definition Language', '語意模型的文字格式：每張表一個 .tmdl 檔，裡面寫欄位、Power Query 來源與度量值。', '📄'],
+  ['報表', 'PBIR', 'Power BI Enhanced Report Format', '報表的文字格式：每一頁、每個視覺物件都是一個 JSON 檔。', '🧩'],
+  ['資料', 'Power Query／M', 'Power Query, M language', '讀取與整理資料的工具和語言。本專案每張表都用 Csv.Document 讀 data_local 的 CSV。', '🧹'],
+  ['模型', '語意模型', 'Semantic model', '資料表＋關聯＋計算公式的整體，報表上的數字都向它查詢。', '🧠'],
+  ['模型', '星狀結構', 'Star schema', '維度表在中間、事實表在外圍的設計，篩選簡單、計算快。', '⭐'],
+  ['模型', '事實表', 'Fact table', '放「發生的數字」：每家公司每一季每個科目一列，例如 事實_利潤表。', '🔢'],
+  ['模型', '維度表', 'Dimension table', '放「描述」：公司名稱、產業、日期、科目名稱。每個鍵只出現一次。', '🏷️'],
+  ['模型', '關聯（多對一）', 'Relationship, Many-to-One', '用公司鍵、報告日期、科目鍵把事實表接到維度表；篩選從「一」流向「多」。', '🔗'],
+  ['計算', 'DAX', 'Data Analysis Expressions', 'Power BI 的公式語言，用來寫度量值。看起來像 Excel 公式，但會依篩選內容自動重算。', '🧮'],
+  ['計算', '度量值', 'Measure', '一條被命名的 DAX 公式，不佔儲存空間，視覺物件用到時才計算。本專案 362 個。', '📏'],
+  ['計算', '篩選內容', 'Filter context', '「現在只看哪些列」。切片器選台積電，所有度量值就只拿台積電的列來算。', '🔍'],
+  ['計算', 'CALCULATE', 'CALCULATE', '改變篩選內容再計算的函數，例如把月份換成去年同月。', '🔁'],
+  ['計算', 'REMOVEFILTERS', 'REMOVEFILTERS', '先拿掉某些欄位上的篩選，再自己加新條件。', '🧽'],
+  ['計算', 'EDATE／EOMONTH', 'EDATE, EOMONTH', '日期往前後移幾個月。EDATE(_m,-12) 就是「去年同月」。', '📅'],
+  ['財務', '年增率（YoY）', 'Year over Year', '（本期 − 去年同期）÷ 去年同期。避開季節性，比月增率更公平。', '📈'],
+  ['財務', '滾動四季（TTM）', 'Trailing Twelve Months', '最近四季加總，讓單季波動變平滑。', '🔄'],
+  ['財務', 'ROE', 'Return on Equity', '股東權益報酬率：公司用股東的錢賺了多少。本專案用近四季淨利 ÷ 首尾平均權益。', '💰'],
+  ['財務', 'F-Score', 'Piotroski F-Score', '9 項體質檢查，每符合一項得 1 分，滿分 9。本專案是近四季版本。', '✅'],
+  ['財務', 'DSRI', 'Beneish Days Sales in Receivables Index', '應收帳款天數比去年的倍數；1.465 是研究中財報操縱樣本的平均值，本專案拿來當 A1、A2 門檻。', '⚠️'],
+  ['報表', 'HTML Content 視覺', 'HTML Content custom visual', '可以顯示 HTML 的自訂視覺物件。KPI 卡片由 DAX 組出 HTML 字串，再交給它畫。', '🃏'],
+  ['報表', '切片器', 'Slicer', '畫面上的篩選按鈕或下拉選單，例如選公司、選報告期。', '🎚️'],
+  ['報表', '發佈到網路', 'Publish to web', '產生不需登入的公開連結與 iframe 嵌入碼，任何人都看得到。', '🌐'],
+  ['資料', 'FinMind', 'FinMind', '台灣股市開放資料 API，本專案主要資料源。', '🛰️'],
+  ['資料', '公開資訊觀測站', 'MOPS', '證交所的公開資訊平台；本專案用它補費用明細。', '🏛️'],
+  ['資料', '證交所 OpenAPI', 'TWSE OpenAPI', '證交所的開放資料介面；本專案用來核對最新一季關鍵總數。', '🔎'],
+  ['資料', '工作排程器', 'Windows Task Scheduler', '讓腳本在指定時間自動執行：每月 11、16 日。', '⏰'],
+];
+const cats = ['全部', '資料', '模型', '計算', '報表', '財務'];
+let cat = '全部';
+function renderTerms() {
+  const q = $('#termSearch').value.trim().toLowerCase();
+  $('#termGrid').innerHTML = TERMS.filter(([c, n, en, d]) => (cat === '全部' || c === cat) && (!q || (n + en + d).toLowerCase().includes(q)))
+    .map(([c, n, en, d, ic]) => `<div class="card term"><div class="ic" aria-hidden="true" style="font-size:26px">${ic}</div><div><span class="pill">${esc(c)}</span><h3>${esc(n)} <span class="en">${esc(en)}</span></h3><p>${esc(d)}</p></div></div>`).join('') || '<p class="note">找不到符合的名詞。</p>';
+}
+cats.forEach(c => { const b = document.createElement('button'); b.className = 'chip' + (c === cat ? ' on' : ''); b.textContent = c; b.onclick = () => { cat = c; document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); renderTerms(); }; $('#termChips').appendChild(b); });
+$('#termSearch').addEventListener('input', renderTerms);
+renderTerms();
+
+/* ---------- 星狀模型 ---------- */
+const DIMS = [{ id: '維度_上市公司', x: 550, y: 190, k: '公司鍵', rows: 24 }, { id: '維度_日期', x: 400, y: 330, k: '報告日期', rows: 24 }, { id: '維度_財報科目', x: 700, y: 330, k: '科目鍵', rows: null }];
+const FACTS = [
+  { id: '事實_資產負債表', to: [0, 1, 2], rows: 25604 }, { id: '事實_利潤表', to: [0, 1, 2], rows: 11594 }, { id: '事實_現金流量表', to: [0, 1, 2], rows: 14216 },
+  { id: '事實_月營收', to: [0], rows: 2256 }, { id: '事實_估值', to: [0], rows: 2245 }, { id: '事實_股利', to: [0], rows: 246 },
+  { id: '事實_健康評分', to: [0, 1], rows: 573 }, { id: '事實_異常旗標', to: [0, 1], rows: 573 },
+];
+const star = $('#starSvg'), lineG = el('g', {}, star), boxG = el('g', {}, star);
+const fpos = FACTS.map((f, i) => { const a = -Math.PI / 2 + (i - 3.5) * (Math.PI * 2 / FACTS.length) * 0.92 + Math.PI; return { x: 550 + Math.cos(a) * 440, y: 280 + Math.sin(a) * 215 }; });
+const lines = [];
+FACTS.forEach((f, i) => f.to.forEach(j => { const d = DIMS[j]; lines.push({ f: i, d: j, e: el('line', { x1: fpos[i].x, y1: fpos[i].y, x2: d.x, y2: d.y, stroke: '#c9bba5', 'stroke-width': 2 }, lineG) }); }));
+function box(x, y, w, h, fill, title, sub, parent) {
+  const g = el('g', { class: 'node', tabindex: 0, role: 'button', 'aria-label': title }, parent);
+  el('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 10, fill, stroke: '#1f2a37', 'stroke-width': 2 }, g);
+  el('text', { x, y: y - 2, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 800 }, g, title);
+  el('text', { x, y: y + 17, 'text-anchor': 'middle', 'font-size': 12, fill: '#5b6472' }, g, sub);
+  return g;
+}
+DIMS.forEach(d => box(d.x, d.y, 170, 56, '#f6e7c8', d.id, `一（One）・鍵：${d.k}`, boxG));
+function selFact(i) {
+  lines.forEach(l => { const on = l.f === i; l.e.setAttribute('stroke', on ? '#0f766e' : '#e3d6c3'); l.e.setAttribute('stroke-width', on ? 4 : 2); });
+  const f = FACTS[i];
+  $('#starInfo').innerHTML = `<h3>${esc(f.id)}</h3><p>約 <b>${f.rows.toLocaleString()}</b> 列（多 Many）。接到：${f.to.map(j => `<span class="pill gold">${esc(DIMS[j].id)}（${esc(DIMS[j].k)}）</span>`).join(' ')}</p><p class="note">${f.to.length === 3 ? '三大報表是「長表」：每列＝公司 × 報告期 × 科目，所以三條關聯都要。' : f.to.length === 2 ? '在 Python 先算好的結果表：每列＝公司 × 報告期。' : '月營收、估值、股利有自己的月份或年度欄位，只需要接公司。'}</p>`;
+}
+FACTS.forEach((f, i) => { const g = box(fpos[i].x, fpos[i].y, 170, 56, '#d6ece8', f.id, `${f.rows.toLocaleString()} 列`, boxG); g.addEventListener('click', () => selFact(i)); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selFact(i); } }); });
+selFact(0);
+
+/* ---------- 篩選內容示範（真實月營收，億元） ---------- */
+const REV = { '台積電': { m: [['2026-08', 5148], ['2026-09', 5119], ['2026-10', 5869]], p: ['2025-10', 3675] }, '鴻海': { m: [['2026-08', 9218], ['2026-09', 11586], ['2026-10', 13053]], p: ['2025-10', 8957] }, '聯發科': { m: [['2026-08', 642], ['2026-09', 554], ['2026-10', 550]], p: ['2025-10', 520] } };
+const ctx = $('#ctxSvg');
+function drawCtx(name) {
+  ctx.innerHTML = '';
+  const rows = []; for (const n of Object.keys(REV)) { rows.push([n, REV[n].p[0], REV[n].p[1]]); for (const [m, v] of REV[n].m) rows.push([n, m, v]); }
+  el('rect', { x: 20, y: 40, width: 180, height: 70, rx: 12, fill: '#f6e7c8', stroke: '#1f2a37', 'stroke-width': 2 }, ctx);
+  el('text', { x: 110, y: 68, 'text-anchor': 'middle', 'font-size': 14, fill: '#5b6472' }, ctx, '① 切片器');
+  el('text', { x: 110, y: 94, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 800 }, ctx, name);
+  el('path', { d: 'M200 75 L270 75', stroke: '#0f766e', 'stroke-width': 4, 'marker-end': 'url(#arr)' }, ctx);
+  el('text', { x: 236, y: 60, 'text-anchor': 'middle', 'font-size': 12, fill: '#0f766e' }, ctx, '② 經關聯傳過去');
+  rows.forEach((r, i) => {
+    const y = 18 + i * 22, on = r[0] === name;
+    el('rect', { x: 280, y, width: 360, height: 20, rx: 4, fill: on ? '#d6ece8' : '#f4efe7', opacity: on ? 1 : 0.55 }, ctx);
+    el('text', { x: 290, y: y + 15, 'font-size': 13, opacity: on ? 1 : 0.45 }, ctx, `${r[0]}　${r[1]}　${r[2].toLocaleString()} 億`);
+  });
+  el('text', { x: 460, y: 290, 'text-anchor': 'middle', 'font-size': 13, fill: '#5b6472' }, ctx, '事實_月營收：灰色列被篩掉');
+  const d = REV[name], cur = d.m[2][1], prev = d.p[1], yoy = (cur - prev) / prev;
+  el('path', { d: 'M640 150 L700 150', stroke: '#0f766e', 'stroke-width': 4, 'marker-end': 'url(#arr)' }, ctx);
+  el('rect', { x: 710, y: 60, width: 370, height: 180, rx: 14, fill: '#fffaf3', stroke: '#1f2a37', 'stroke-width': 2 }, ctx);
+  el('text', { x: 730, y: 92, 'font-size': 14, fill: '#5b6472' }, ctx, '③ 度量值 [月營收_年增率]');
+  const sc = 120 / Math.max(cur, prev);
+  el('rect', { x: 760, y: 220 - prev * sc, width: 70, height: prev * sc, fill: '#3b6e9e', opacity: .7 }, ctx);
+  el('rect', { x: 860, y: 220 - cur * sc, width: 70, height: cur * sc, fill: '#f2c811' }, ctx);
+  el('text', { x: 795, y: 236, 'text-anchor': 'middle', 'font-size': 12 }, ctx, d.p[0]);
+  el('text', { x: 895, y: 236, 'text-anchor': 'middle', 'font-size': 12 }, ctx, d.m[2][0]);
+  el('text', { x: 1010, y: 160, 'text-anchor': 'middle', 'font-size': 34, 'font-weight': 900, fill: yoy >= 0 ? '#0f766e' : '#c2410c' }, ctx, (yoy >= 0 ? '+' : '') + (yoy * 100).toFixed(1) + '%');
+  el('text', { x: 1010, y: 186, 'text-anchor': 'middle', 'font-size': 13, fill: '#5b6472' }, ctx, '年增率');
+}
+Object.keys(REV).forEach((n, i) => { const b = document.createElement('button'); b.className = 'tab' + (i ? '' : ' on'); b.setAttribute('role', 'tab'); b.textContent = n; b.onclick = () => { document.querySelectorAll('#ctxTabs .tab').forEach(x => x.classList.toggle('on', x === b)); drawCtx(n); }; $('#ctxTabs').appendChild(b); });
+drawCtx('台積電');
+
+/* ---------- DAX 逐步解說 ---------- */
+const DAX = [
+  { name: '月營收_年增率', code: [
+      ['VAR _m = MAX(\'事實_月營收\'[營收月份])', 0],
+      ['VAR _cur = CALCULATE([月營收],', 1], ['    REMOVEFILTERS(\'事實_月營收\'[營收月份], …[年度], …[月份]),', 1], ['    \'事實_月營收\'[營收月份] = _m)', 1],
+      ['VAR _prev = CALCULATE([月營收],', 2], ['    REMOVEFILTERS(\'事實_月營收\'[營收月份], …[年度], …[月份]),', 2], ['    \'事實_月營收\'[營收月份] = EDATE(_m, -12))', 2],
+      ['RETURN IF(NOT ISBLANK(_cur) && NOT ISBLANK(_prev),', 3], ['    DIVIDE(_cur - _prev, _prev))', 3]],
+    steps: ['找出目前範圍內「最新的月份」，存成 _m。以台積電為例是 2026-10。', '拿掉原本的月份篩選，只留 _m 那個月，加總月營收 → 5,869 億。', '同樣方法，但月份換成 EDATE(_m,-12)，也就是去年同月 → 3,675 億。', '兩個都有值才算：(5,869 − 3,675) ÷ 3,675 ＝ +59.7%。缺一個就回傳空白，不會亂算。'],
+    viz: [[0, 0], [0, 1], [1, 1], [1, 1]] },
+  { name: '營業收入同比', code: [
+      ['VAR _d = [分析報告期]', 0], ['VAR _now = [當期營業收入]', 1],
+      ['VAR _old = CALCULATE([營業收入],', 2], ['    REMOVEFILTERS(\'維度_日期\'),', 2], ['    \'維度_日期\'[報告日期] = EDATE(_d, -12))', 2],
+      ['RETURN IF(NOT ISBLANK(_now) && _old > 0,', 3], ['    DIVIDE(_now - _old, _old))', 3]],
+    steps: ['[分析報告期] 是另一個度量值：找出這家公司「資料最完整的最新一季」。', '[當期營業收入] 只拿那一季的營收（單季值）。', '把日期篩選整個拿掉，改成一年前的同一季。', '去年同季大於 0 才計算，避免分母是負數或零造成誤導。'],
+    viz: [[0, 0], [0, 1], [1, 1], [1, 1]] },
+  { name: '滾動四季度ROE', code: [
+      ['IF(', 0], ['    [平均歸母權益] > 0,', 0], ['    DIVIDE(', 1], ['        [滾動四季度歸母淨利潤],', 1], ['        [平均歸母權益]', 2], ['    )', 2], [')', 3]],
+    steps: ['先確認權益是正的——權益為負時 ROE 沒有意義，直接回傳空白。', '分子：最近四季的歸母淨利加總（TTM），平滑掉單季波動。', '分母：期初與期末歸母權益的平均（首尾平均）。', '注意：這不是公司公告的加權平均 ROE，比較時要說明口徑。'],
+    viz: [[0, 0], [1, 0], [1, 1], [1, 1]] },
+  { name: '健康_F分數', code: [
+      ['AVERAGEX(', 0], ['    VALUES(\'維度_上市公司\'[公司鍵]),', 1], ['    [健康_F分數_單家]', 2], [')', 3]],
+    steps: ['AVERAGEX 是「逐列計算再平均」的迭代函數。', 'VALUES 列出目前篩選下的每一家公司。', '對每家公司算 [健康_F分數_單家]——那是從 Python 預先算好的 事實_健康評分 讀出來的分數。', '選一家公司時就是那家的分數；選多家時變成平均分數。'],
+    viz: [[0, 0], [1, 0], [1, 1], [1, 1]] },
+];
+let di = 0, ds = 0;
+function hlCode(s) { return esc(s).replace(/\b(VAR|RETURN|IF|CALCULATE|REMOVEFILTERS|EDATE|DIVIDE|MAX|ISBLANK|NOT|AVERAGEX|VALUES)\b/g, '<span class="k">$1</span>').replace(/(\[[^\]]+\])/g, '<span class="s">$1</span>'); }
+function drawDaxViz() {
+  const v = $('#daxViz'); v.innerHTML = '';
+  const D = DAX[di];
+  if (di <= 1) {
+    const [a, b] = D.viz[ds];
+    el('rect', { x: 60, y: 200 - 180 * (3675 / 5869), width: 110, height: 180 * (3675 / 5869), fill: '#3b6e9e', opacity: a ? 0.8 : 0.15 }, v);
+    el('rect', { x: 260, y: 20, width: 110, height: 180, fill: '#f2c811', opacity: b ? 1 : 0.15 }, v);
+    el('text', { x: 115, y: 222, 'text-anchor': 'middle', 'font-size': 14 }, v, di ? '去年同季' : '2025-10');
+    el('text', { x: 315, y: 222, 'text-anchor': 'middle', 'font-size': 14 }, v, di ? '當期' : '2026-10（_m）');
+    if (ds === 3) el('text', { x: 450, y: 110, 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 900, fill: '#0f766e' }, v, di ? '÷' : '+59.7%');
+  } else if (di === 2) {
+    for (let q = 0; q < 4; q++) el('rect', { x: 40 + q * 52, y: 80, width: 44, height: 90, fill: '#0f766e', opacity: ds >= 1 ? 0.8 : 0.15 }, v);
+    el('text', { x: 140, y: 196, 'text-anchor': 'middle', 'font-size': 13 }, v, '近四季淨利');
+    el('text', { x: 280, y: 132, 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 900 }, v, '÷');
+    el('rect', { x: 330, y: 70, width: 60, height: 100, fill: '#b98a3e', opacity: ds >= 2 ? 0.8 : 0.15 }, v);
+    el('rect', { x: 400, y: 50, width: 60, height: 120, fill: '#b98a3e', opacity: ds >= 2 ? 0.8 : 0.15 }, v);
+    el('text', { x: 395, y: 196, 'text-anchor': 'middle', 'font-size': 13 }, v, '期初＋期末 ÷ 2');
+    if (ds === 0) el('text', { x: 260, y: 30, 'text-anchor': 'middle', 'font-size': 15, fill: '#c2410c' }, v, '權益 ≤ 0 → 空白');
+  } else {
+    const names = ['台積電', '鴻海', '南電'], sc = [8, 4, 9];
+    names.forEach((n, i) => { el('rect', { x: 40 + i * 150, y: 40, width: 120, height: 120, rx: 10, fill: '#d6ece8', opacity: ds >= 1 ? 1 : 0.2, stroke: '#1f2a37' }, v); el('text', { x: 100 + i * 150, y: 80, 'text-anchor': 'middle', 'font-size': 16 }, v, n); if (ds >= 2) el('text', { x: 100 + i * 150, y: 130, 'text-anchor': 'middle', 'font-size': 28, 'font-weight': 900 }, v, sc[i] + '/9'); });
+    if (ds === 3) el('text', { x: 260, y: 205, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 800, fill: '#0f766e' }, v, '三家一起選 → 平均 7.0');
+  }
+}
+function renderDax() {
+  const D = DAX[di];
+  $('#daxCode').innerHTML = D.code.map(([s, g]) => `<span class="ln${g === ds ? ' hl' : ''}">${hlCode(s)}</span>`).join('');
+  $('#daxDesc').textContent = D.steps[ds];
+  $('#daxStep').textContent = `第 ${ds + 1} / ${D.steps.length} 步`;
+  $('#daxPrev').disabled = ds === 0; $('#daxNext').disabled = ds === D.steps.length - 1;
+  drawDaxViz();
+}
+DAX.forEach((d, i) => { const b = document.createElement('button'); b.className = 'tab' + (i ? '' : ' on'); b.setAttribute('role', 'tab'); b.textContent = d.name; b.onclick = () => { di = i; ds = 0; document.querySelectorAll('#daxTabs .tab').forEach(x => x.classList.toggle('on', x === b)); renderDax(); }; $('#daxTabs').appendChild(b); });
+$('#daxPrev').onclick = () => { if (ds > 0) { ds--; renderDax(); } };
+$('#daxNext').onclick = () => { if (ds < DAX[di].steps.length - 1) { ds++; renderDax(); } };
+renderDax();
+
+/* ---------- 度量值資料夾 ---------- */
+const MF = [
+  ['經營診斷', 157, '同比基準 61、基準期 60、財報基礎 20 等：給「本期 vs 去年同期」診斷矩陣用的基礎數字。', '同期_貨幣資金、基準_存貨、診斷基礎_短期借款'],
+  ['展示輔助', 49, '不是財務指標，而是「畫面用」：HTML KPI 卡片、顏色、診斷文字、經營洞察段落。', 'Dashboard KPI卡片模板、經營洞察_財務總覽、異常_A1色'],
+  ['時間分析', 37, '當期、同比、滾動四季、獨立歷史視窗：讓同一個指標能看「這季、去年同季、近四季、歷史走勢」。', '當期營業收入、營業收入同比、滾動四季度收入'],
+  ['估值與股利', 26, '本益比、股價淨值比、殖利率，以及近 5 年高／低／平均線。', '本益比、本益比_5年高_線、殖利率'],
+  ['月營收', 13, '月營收、月增率、年增率、累計年增率、近 24 月。', '月營收_年增率、月營收_近24月'],
+  ['財務健康', 13, 'F1–F9 九項與總分、評等。', '健康_F分數、健康_F3_ROA改善'],
+  ['財報異常', 13, 'A1–A4 四個旗標、警訊數與各項比值。', '異常_A1_應收膨脹、異常_警訊數_單家'],
+  ['收入成本', 11, '營業收入、成本與各項費用。', '營業收入、研發費用'],
+  ['資產負債', 10, '資產、負債、權益合計。', '資產總計、歸母權益'],
+  ['同業比較', 10, '同一子產業的中位數。', '同業_毛利率中位數、同業_ROE中位數'],
+  ['運營能力', 7, '週轉天數。', '應收賬款週轉天數、存貨週轉天數'],
+  ['現金流量', 6, '三大活動現金流與自由現金流估算。', '自由現金流估算、經營現金流淨利潤比'],
+  ['償債能力', 5, '流動比率、速動比率、負債比率。', '流動比率、資產負債率'],
+  ['盈利能力', 4, '淨利、淨利率、ROE。', '滾動四季度ROE'],
+  ['財務診斷', 1, '融資來源洞察文字。', '診斷_融資來源洞察'],
+];
+const mb = $('#mBars');
+function selM(i) {
+  mb.querySelectorAll('.mbar').forEach((r, k) => r.setAttribute('fill', k === i ? '#f2c811' : '#0f766e'));
+  const [n, c, d, ex] = MF[i];
+  $('#mInfo').innerHTML = `<span class="pill">${c} 個</span><h3>${esc(n)}</h3><p>${esc(d)}</p><p class="note">例子：${esc(ex)}</p><p class="note">顯示資料夾只是分類標籤，不影響計算；但讓 362 個公式在欄位清單裡找得到。</p>`;
+}
+MF.forEach(([n, c], i) => {
+  const y = 10 + i * 30, w = c / 157 * 380;
+  const g = el('g', { class: 'node', tabindex: 0, role: 'button', 'aria-label': `${n} ${c} 個` }, mb);
+  el('text', { x: 100, y: y + 17, 'text-anchor': 'end', 'font-size': 14 }, g, n);
+  el('rect', { class: 'mbar', x: 110, y, width: Math.max(4, w), height: 22, rx: 4, fill: '#0f766e' }, g);
+  el('text', { x: 116 + w, y: y + 17, 'font-size': 13, 'font-weight': 700 }, g, c);
+  g.addEventListener('click', () => selM(i)); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selM(i); } });
+});
+selM(0);
+
+/* ---------- 13 頁報表 ---------- */
+const PAGES = [
+  ['首頁', '這份報表是什麼？先選公司。', { 'HTML 卡片': 1, '切片器': 1, '按鈕': 1, '文字方塊': 11 }, 'Dashboard 首頁四項指標', '第一次打開時：選公司，看營收、淨利、營業現金流、負債比四個數字，再按「進入報告」。'],
+  ['財務總覽', '這家公司整體表現如何？', { '群組長條': 2, '瀑布圖': 1, '折線＋直條': 1, '直條圖': 1, '矩陣': 1, 'HTML 卡片': 2, '切片器': 2 }, '歷史_營業收入、歷史_歸母淨利率、診斷_本期值／同期值', '想用一頁掌握營收、獲利、資產、現金流的全貌時。'],
+  ['月營收動能', '最近幾個月生意變好還是變差？', { '直條圖': 2, '折線圖': 1, '矩陣': 1, 'HTML 卡片': 2 }, '月營收_近24月、月營收_年增率_近24月、核對_差異率', '月營收每月 10 日前公布，是比季報更早的訊號；矩陣還會核對三個月加總是否等於季報營收。'],
+  ['同業比較', '跟同產業的公司比，它站在哪裡？', { '散佈圖': 1, '群組長條': 1, '矩陣': 2, '切片器': 3 }, '同業_毛利率中位數、同業_ROE中位數、基準_滾動四季度ROE', '選定子產業，看公司相對中位數的位置。'],
+  ['估值與股利', '現在的股價貴不貴？配息穩不穩？', { '折線圖': 3, '矩陣': 2, 'HTML 卡片': 2 }, '本益比_近5年＋5年高／均／低線、殖利率_近5年、股利_配息率', '用近 5 年區間判斷估值位置；不是買賣建議。'],
+  ['財務健康評分', '體質是在變好還是變差？', { '群組長條': 1, '矩陣': 3, '切片器': 3 }, '健康_F1～F9、健康_F分數、健康_評等', '一次看 24 家的 F 分數排名與每一項的勾叉。'],
+  ['財報異常偵測', '有沒有數字好看但品質可疑的？', { '群組長條': 1, '散佈圖': 1, '矩陣': 1, '切片器': 3 }, '異常_A1～A4、異常_警訊數_單家、異常_現金流對淨利', '找出值得深入追查的公司與指標。'],
+  ['收入成本分析', '錢從哪裡來、花到哪裡去？', { '100% 堆疊長條': 1, '瀑布圖': 1, '群組長條': 2, '折線＋直條': 1, '矩陣': 1, 'HTML 卡片': 2 }, '診斷_成本佔收入、診斷_毛利佔收入、歷史_毛利率', '拆解營收如何一路扣成本與費用變成毛利。'],
+  ['獲利能力分析', '它賺錢的效率高不高？', { '瀑布圖': 1, '群組長條': 2, '矩陣': 2, '散佈圖': 1, 'HTML 卡片': 2 }, '歷史_歸母淨利潤同比、ROE 拆解、診斷_本期比例', '比較淨利率、ROE 與去年同期的變化。'],
+  ['現金流量分析', '賺到的是真的現金嗎？', { '瀑布圖': 1, '群組長條': 2, '折線圖': 1, '矩陣': 2, 'HTML 卡片': 2 }, '歷史_滾動四季度經營現金流 vs 歸母淨利潤', '看營業、投資、籌資三種現金流與自由現金流。'],
+  ['資產負債分析', '資產是什麼組成？', { '群組長條': 3, '瀑布圖': 1, '散佈圖': 1, '矩陣': 1, 'HTML 卡片': 2 }, '歷史_診斷基礎_資產同比、診斷_本期比例', '了解現金、應收、存貨、固定資產的比重變化。'],
+  ['償債能力分析', '短期還得起債嗎？', { '群組長條': 3, '瀑布圖': 1, '折線圖': 1, '矩陣': 1, 'HTML 卡片': 2 }, '歷史_流動負債合計、歷史_貨幣資金、流動比率', '檢查現金與流動資產能否應付一年內到期的負債。'],
+  ['營運能力分析', '資產轉得夠不夠快？', { '群組長條': 2, '瀑布圖': 1, '散佈圖': 1, '矩陣': 2, 'HTML 卡片': 2 }, '歷史_總資產週轉率、應收賬款週轉天數', '看應收、存貨要多久才變回現金。'],
+];
+let pi = 0;
+function selPage(i) {
+  pi = i;
+  const [n, q, vt, ms, when] = PAGES[i];
+  $('#pageImg').src = `img/p${String(i + 1).padStart(2, '0')}.jpg`;
+  $('#pageImg').alt = `${n} 頁截圖`;
+  document.querySelectorAll('.thumb').forEach((t, k) => { t.classList.toggle('on', k === i); t.setAttribute('aria-selected', k === i); });
+  $('#pageFacts').innerHTML = `<span class="pill">第 ${i + 1} 頁</span><h3>${esc(n)}</h3><p style="font-size:19px;font-weight:800">❓ ${esc(q)}</p>
+    <p class="note">主要視覺物件（取自 PBIR）</p><div class="vt">${Object.entries(vt).map(([k, v]) => `<span class="pill blue">${esc(k)} × ${v}</span>`).join('')}</div>
+    <p class="note">關鍵度量值</p><p>${esc(ms)}</p><p class="note">什麼時候看</p><p>${esc(when)}</p>`;
+}
+PAGES.forEach((p, i) => { const b = document.createElement('button'); b.className = 'thumb'; b.setAttribute('role', 'tab'); b.innerHTML = `<img src="img/p${String(i + 1).padStart(2, '0')}.jpg" alt="" loading="lazy" width="150" height="84">${esc(p[0])}`; b.onclick = () => selPage(i); $('#thumbs').appendChild(b); });
+selPage(0);
+$('#pageImg').onclick = () => { $('#lbImg').src = $('#pageImg').src; $('#lbImg').alt = $('#pageImg').alt; $('#lightbox').classList.add('on'); };
+$('#lightbox').onclick = () => $('#lightbox').classList.remove('on');
+addEventListener('keydown', e => { if (e.key === 'Escape') $('#lightbox').classList.remove('on'); });
+
+/* ---------- F-Score 互動 ---------- */
+const F = [['F1 獲利', '近四季淨利 > 0'], ['F2 營業現金流', '近四季營業現金流 > 0'], ['F3 ROA 改善', 'ROA 高於去年同季'], ['F4 獲利品質', '營業現金流 > 淨利'], ['F5 槓桿下降', '負債比低於去年同季'], ['F6 流動性提升', '流動比率高於去年同季'], ['F7 未增資', '股本沒有增加'], ['F8 毛利率提升', '毛利率高於去年同季'], ['F9 週轉提升', '資產週轉率高於去年同季']];
+const fState = F.map(() => true);
+function renderF() {
+  $('#fChecks').innerHTML = F.map(([n, d], i) => `<button class="chk" aria-pressed="${fState[i]}" data-i="${i}"><span class="box">${fState[i] ? '✓' : ''}</span><span>${esc(n)}<small>${esc(d)}</small></span></button>`).join('');
+  const s = fState.filter(Boolean).length;
+  $('#fScore').textContent = `${s}/9`;
+  $('#fLabel').textContent = s >= 8 ? '體質明顯改善（像南電 2026-09-30 的 9/9）' : s >= 5 ? '有好有壞，再看看是哪幾項沒過' : '多項指標轉弱，值得深入了解原因';
+  document.querySelectorAll('.chk').forEach(b => b.onclick = () => { fState[+b.dataset.i] = !fState[+b.dataset.i]; renderF(); });
+}
+renderF();
+
+/* ---------- 異常門檻滑桿 ---------- */
+const A = [
+  { n: 'A1 應收膨脹', d: '應收帳款天數 ÷ 去年同季', th: 1.465, min: 0.5, max: 3, v: 1.56, u: '倍', gt: true },
+  { n: 'A2 存貨堆積', d: '存貨天數 ÷ 去年同季', th: 1.465, min: 0.5, max: 3, v: 2.06, u: '倍', gt: true },
+  { n: 'A3 盈餘現金背離', d: '營業現金流 ÷ 淨利（近四季）', th: 0.5, min: -3, max: 3, v: -2.4, u: '倍', gt: false },
+  { n: 'A4 業外撐獲利', d: '營業外收支 ÷ 稅前淨利', th: 0.3, min: 0, max: 1, v: 0.04, u: '', gt: true, pct: true },
+];
+A.forEach((a, i) => {
+  const w = document.createElement('div'); w.className = 'slider';
+  w.innerHTML = `<div class="lamp" id="lamp${i}" aria-hidden="true"></div><div><b>${esc(a.n)}</b> <span class="note">${esc(a.d)}；門檻 ${a.gt ? '>' : '<'} ${a.pct ? (a.th * 100) + '%' : a.th + a.u}</span>
+    <input type="range" min="${a.min}" max="${a.max}" step="0.01" value="${a.v}" aria-label="${esc(a.n)} 數值">
+    <div class="note" id="aval${i}"></div></div>`;
+  $('#aSliders').appendChild(w);
+  const inp = w.querySelector('input');
+  const upd = () => { const v = +inp.value, on = a.gt ? v > a.th : v < a.th; $('#lamp' + i).classList.toggle('on', on); $('#aval' + i).textContent = `目前 ${a.pct ? (v * 100).toFixed(1) + '%' : v.toFixed(2) + a.u} → ${on ? '燈亮（觸發）' : '不亮'}`; };
+  inp.addEventListener('input', upd); upd();
+});
+
+/* ---------- 自動更新狀態圖 ---------- */
+const U = [{ x: 20, t: '⏰ 排程', s: '每月 11、16 日' }, { x: 200, t: '🧹 清空暫存', s: 'scripts/_staging' }, { x: 380, t: '⬇ 抓取', s: 'fetch_tw_financials.py' }, { x: 560, t: '🔍 驗證', s: 'verify_tw_financials.py' }];
+const upd = $('#updSvg');
+const uBoxes = U.map((u, i) => { const g = el('g', {}, upd); el('rect', { x: u.x, y: 120, width: 150, height: 80, rx: 12, fill: '#fffaf3', stroke: '#1f2a37', 'stroke-width': 2 }, g); el('text', { x: u.x + 75, y: 155, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 800 }, g, u.t); el('text', { x: u.x + 75, y: 180, 'text-anchor': 'middle', 'font-size': 11.5, fill: '#5b6472' }, g, u.s); if (i < 3) el('path', { d: `M${u.x + 150} 160 L${u.x + 180} 160`, stroke: '#0f766e', 'stroke-width': 3, 'marker-end': 'url(#arr)' }, upd); return g; });
+const okG = el('g', {}, upd), failG = el('g', {}, upd);
+el('path', { d: 'M710 140 C760 140 760 60 800 60', stroke: '#0f766e', 'stroke-width': 3, fill: 'none', 'marker-end': 'url(#arr)' }, okG);
+el('rect', { x: 805, y: 20, width: 300, height: 80, rx: 12, fill: '#d6ece8', stroke: '#0f766e', 'stroke-width': 2 }, okG);
+el('text', { x: 955, y: 52, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800 }, okG, '✅ 複製 10 個 CSV → data_local');
+el('text', { x: 955, y: 78, 'text-anchor': 'middle', 'font-size': 13 }, okG, '再到 Power BI 按「全部重新整理」');
+el('path', { d: 'M710 180 C760 180 760 260 800 260', stroke: '#c2410c', 'stroke-width': 3, fill: 'none', 'marker-end': 'url(#arr)' }, failG);
+el('rect', { x: 805, y: 220, width: 300, height: 80, rx: 12, fill: '#fbe2d6', stroke: '#c2410c', 'stroke-width': 2 }, failG);
+el('text', { x: 955, y: 252, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800 }, failG, '❌ 寫入 scripts/logs/，exit 1');
+el('text', { x: 955, y: 278, 'text-anchor': 'middle', 'font-size': 13 }, failG, 'data_local 完全不動，報表維持舊資料');
+const packet = el('circle', { r: 11, cx: 95, cy: 110, fill: '#f2c811', stroke: '#1f2a37', 'stroke-width': 2 }, upd);
+okG.style.opacity = failG.style.opacity = 0.3;
+let uTimer = 0;
+function simulate(ok) {
+  clearInterval(uTimer);
+  okG.style.opacity = failG.style.opacity = 0.3;
+  const pts = [[95, 110], [275, 110], [455, 110], [635, 110], ok ? [955, 12] : [955, 212]];
+  const say = ['排程在 11 日／16 日觸發。', '先清空暫存資料夾，複製公司名單等設定檔進去。', '抓取 FinMind 與 MOPS，寫進暫存（不是直接寫進 data_local）。', '驗證：對 TWSE 關鍵總數、資產負債勾稽、現金流勾稽、科目對映覆蓋。', ok ? '全部通過 → 10 個 CSV 覆蓋 data_local。' : '有一項沒過 → 記錄原因後結束，data_local 保持原樣，報表不會讀到壞資料。'];
+  let k = 0;
+  const step = () => { packet.setAttribute('cx', pts[k][0]); packet.setAttribute('cy', pts[k][1]); $('#updInfo').innerHTML = `<b>步驟 ${k + 1}／5</b>　${esc(say[k])}`; if (k === 4) (ok ? okG : failG).style.opacity = 1; if (++k >= pts.length) clearInterval(uTimer); };
+  step();
+  if (reduce) { while (k < pts.length) step(); } else uTimer = setInterval(step, 900);
+}
+$('#updOk').onclick = () => simulate(true);
+$('#updFail').onclick = () => simulate(false);
+$('#updInfo').textContent = '按上方按鈕，看資料怎麼走。';
+
+/* ---------- 總結鏈 ---------- */
+const chain = ['資料源', '驗證', 'CSV', '星狀模型', 'DAX', '13 頁報表', '看懂公司'];
+const sc = $('#sumChain');
+chain.forEach((c, i) => { const x = 20 + i * 155; el('rect', { x, y: 45, width: 130, height: 60, rx: 30, fill: i === chain.length - 1 ? '#f2c811' : '#d6ece8', stroke: '#1f2a37', 'stroke-width': 2 }, sc); el('text', { x: x + 65, y: 81 }, sc, c); if (i < chain.length - 1) el('path', { d: `M${x + 132} 75 L${x + 152} 75`, stroke: '#0f766e', 'stroke-width': 3, 'marker-end': 'url(#arr)' }, sc); });
+})();
+</script>
+</body>
+</html>
